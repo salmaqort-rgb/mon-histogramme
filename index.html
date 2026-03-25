@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Efficacité des politiques d'emploi</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #fff; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 2rem; }
+  .container { width: 100%; max-width: 640px; position: relative; }
+  .chart-wrap { position: relative; }
+  svg { width: 100%; overflow: visible; }
+  .bar { cursor: pointer; transition: opacity 0.15s; }
+  .bar:hover { opacity: 0.82; }
+  .tooltip {
+    position: absolute;
+    background: #fff;
+    border: 0.5px solid #ccc;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #2C2C2A;
+    max-width: 240px;
+    line-height: 1.6;
+    pointer-events: none;
+    display: none;
+    z-index: 10;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  .tooltip strong { font-size: 13px; font-weight: 600; }
+  .tooltip ul { margin: 6px 0 0; padding-left: 16px; }
+  .tooltip li { margin-bottom: 4px; }
+  .hint { font-size: 11px; color: #aaa; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="chart-wrap">
+    <div id="tooltip" class="tooltip"></div>
+    <svg id="chart" viewBox="0 0 620 320"></svg>
+  </div>
+
+</div>
+
+<script>
+const data = [
+  { pays: "France", score: 38, color: "#B1D2C8",
+    points: ["CPF et PIC (15 Mds€/5 ans) : effort financier réel.", "Pôle emploi trop centré sur les demandeurs, insuffisamment tourné vers les entreprises."] },
+  { pays: "Allemagne", score: 62, color: "#94BBB4",
+    points: ["Jobcenters : 20 % du temps consacré aux employeurs.", "Accompagnement des chômeurs de longue durée jusqu'en salle d'entretien."] },
+  { pays: "Suède", score: 80, color: "#75ACA8",
+    points: ["Conseils de sécurité de l'emploi activés dès l'annonce d'une restructuration.", "Intervention avant les licenciements pour maximiser la reconversion."] },
+  { pays: "Luxembourg", score: 94, color: "#4E8D89",
+    points: ["Digital Skills Bridge : identification en amont des emplois menacés.", "Requalification des travailleurs avant la perte de poste — modèle 100 % préventif."] }
+];
+
+const svg = document.getElementById('chart');
+const W = 620, H = 320;
+const mL = 24, mB = 36, mT = 14, mR = 20;
+const cW = W - mL - mR;
+const cH = H - mB - mT;
+const barW = cW / data.length;
+const gap = 28;
+const scaleY = v => cH - (v / 100) * cH;
+
+let html = `<g transform="translate(${mL},${mT})">`;
+
+for (let i = 0; i <= 4; i++) {
+  const val = i * 25;
+  const y = scaleY(val);
+  html += `<line x1="0" y1="${y}" x2="${cW}" y2="${y}" stroke="#ebebeb" stroke-width="0.5"/>`;
+  html += `<text x="-6" y="${y + 4}" font-size="10" fill="#aaa" text-anchor="end">${val}</text>`;
+}
+
+data.forEach((d, i) => {
+  const x = i * barW + gap / 2;
+  const bw = barW - gap;
+  const bh = (d.score / 100) * cH;
+  const y = scaleY(d.score);
+  html += `<g class="bar-group" data-idx="${i}">`;
+  html += `<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${bh}" fill="${d.color}" rx="4"/>`;
+  html += `<text x="${x + bw / 2}" y="${y - 6}" font-size="13" font-weight="500" fill="#2C2C2A" text-anchor="middle">${d.score}</text>`;
+  html += `<text x="${x + bw / 2}" y="${cH + 22}" font-size="12" fill="#2C2C2A" text-anchor="middle" font-weight="500">${d.pays}</text>`;
+  html += `</g>`;
+});
+
+html += `<line x1="0" y1="${cH}" x2="${cW}" y2="${cH}" stroke="#ebebeb" stroke-width="0.5"/>`;
+html += `</g>`;
+svg.innerHTML = html;
+
+const tooltip = document.getElementById('tooltip');
+const wrap = document.querySelector('.chart-wrap');
+
+svg.querySelectorAll('.bar-group').forEach(el => {
+  el.addEventListener('mouseenter', function () {
+    const d = data[this.getAttribute('data-idx')];
+    tooltip.innerHTML = `<strong>${d.pays}</strong><ul>${d.points.map(p => `<li>${p}</li>`).join('')}</ul>`;
+    tooltip.style.display = 'block';
+  });
+  el.addEventListener('mousemove', function (e) {
+    const r = wrap.getBoundingClientRect();
+    const x = e.clientX - r.left + 14;
+    const y = e.clientY - r.top + 14;
+    tooltip.style.left = Math.min(x, r.width - 260) + 'px';
+    tooltip.style.top = y + 'px';
+  });
+  el.addEventListener('mouseleave', function () {
+    tooltip.style.display = 'none';
+  });
+});
+</script>
+</body>
+</html>
